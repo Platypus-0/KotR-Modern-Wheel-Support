@@ -13,6 +13,7 @@ struct CarVCabState {
     int16 mUseRoadTrace;         // +0x08 (0x2708) - флаг полной road-трассировки коллизии колеса
     float mThrottleInput {};     // +0x0C (0x270C) - педаль газа [0,1]: положительная половина оси педалей; Reset -> 0
     float mBrakeInput {1.0f};    // +0x10 (0x2710) - педаль тормоза [0,1]: отрицательная половина оси педалей; Reset -> 1.0
+    float mClutchInput {};       // педаль сцепления [0,1] (ControlsSettings.clutchAxis); 0 - не выжато
     int16 mThrottleKey {};       // +0x14 (0x2714) - клавиша газа, уровень 0/1/2
     int16 mBrakeKey {};          // +0x16 (0x2716) - клавиша тормоза, уровень 0/1/2; при затянутом ручнике 1
     // Значения mHandbrakeFsm; от kHandbrakeOn и выше тормоз полный и ручник затянут

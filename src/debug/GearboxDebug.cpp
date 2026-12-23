@@ -9,6 +9,7 @@
 #include "third_party/imgui/imgui.h"
 #include "ui/menu/MenuControls.h"
 
+#include <cmath>
 #include <cstdio>
 
 namespace {
@@ -33,6 +34,9 @@ const GearRow kGears[] = {
 // Калибровка: индекс строки kGears, для которой ждём нажатия кнопки шифтера (-1 - нет)
 int32 sWaiting = -1;
 bool sPrevPressed[input::kJoy2DeviceKeyCount] {};
+// Калибровка оси сцепления: ждём нажатия педали и опорные значения осей
+bool sWaitingClutch = false;
+float sClutchBase[input::kJoyAxisSlotCount] {};
 
 int32 BindingCode(int32 action) {
     const KeyEntry* entry = gKeyBindAltPtrs[action];
@@ -114,6 +118,54 @@ void DrawCalibration() {
     }
 }
 
+void DrawClutchCalibration() {
+    const int32 code    = gControlsSettings.clutchAxis;
+    const char* keyName = input::IsAxisCode(code) ? GetKeyName(code) : nullptr;
+    ImGui::Text("Сцепление    %s", keyName ? keyName : "-");
+    ImGui::SameLine();
+    if (ImGui::Button("Назначить##clutch")) {
+        sWaitingClutch = true;
+        for (int32 i = 0; i < input::kJoyAxisSlotCount; ++i) {
+            sClutchBase[i] = gAxisEntries[i].value;
+        }
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Сброс##clutch")) {
+        gControlsSettings.clutchAxis = -1;
+        SaveSettings();
+    }
+    if (!sWaitingClutch) {
+        return;
+    }
+    ImGui::Text("Нажмите педаль сцепления до упора");
+    double delta = 0.0;
+    int32 axis   = -1;
+    for (int32 i = 0; i < input::kJoyAxisSlotCount; ++i) {
+        const double d = gAxisEntries[i].value - sClutchBase[i];
+        if (axis < 0 || std::fabs(d) > std::fabs(delta)) {
+            delta = d;
+            axis  = i;
+        }
+    }
+    if (axis >= 0) {
+        const double base = std::fabs(sClutchBase[axis]);
+        int32 variant     = -1;
+        if (base < 0.7 && std::fabs(delta) > 0.55) {
+            variant = delta > 0.0 ? input::kAxisPlus : input::kAxisMinus;
+        } else if (base > 0.7 && std::fabs(delta) > 1.4) {
+            variant = delta > 0.0 ? input::kAxisPlusFull : input::kAxisMinusFull;
+        }
+        if (variant >= 0) {
+            gControlsSettings.clutchAxis = input::AxisCode(axis, variant);
+            SaveSettings();
+            sWaitingClutch = false;
+        }
+    }
+    if (ImGui::Button("Отмена##clutch")) {
+        sWaitingClutch = false;
+    }
+}
+
 } // namespace
 
 void DrawGearboxSection() {
@@ -126,4 +178,11 @@ void DrawGearboxSection() {
     DrawDeviceSelector();
     ImGui::Separator();
     DrawCalibration();
+    ImGui::Separator();
+    bool requireClutch = gControlsSettings.requireClutch;
+    if (ImGui::Checkbox("Требовать выжим сцепления для переключения", &requireClutch)) {
+        gControlsSettings.requireClutch = requireClutch;
+        SaveSettings();
+    }
+    DrawClutchCalibration();
 }

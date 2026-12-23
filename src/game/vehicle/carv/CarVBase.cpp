@@ -27,6 +27,7 @@
 #include "game/vrstate/VrStateObj.h"
 #include "game/world/CollisionQuery.h"
 #include "game/world/SharpNodeQuery.h"
+#include "input/ControlsSettings.h"
 #include "math/EngineAxes.h"
 #include "ui/menu/MenuControls.h"
 #include "ui/menu/MenuHost.h"
@@ -3558,10 +3559,10 @@ void CarVBase::CorrectTach(float* target) {
     float redline   = mRedlineRpm;
     float targetRpm = *target;
     mTachSlipFactor = 1.0f;
-    if (mGearIndex == kGearNeutral || atLimitCount == drivenCount) { // нейтраль или все ведущие на упоре
+    if (mGearIndex == kGearNeutral || atLimitCount == drivenCount || mCabState.mClutchInput > 0.3f) { // нейтраль, все ведущие на упоре или выжатое сцепление
         targetRpm = (float)((double)clutch * redline * 3.0);
-    } else if (slipCount == drivenCount && slipCount != 0) {         // все ведущие проскальзывают
-        double avg = sum / (double)slipCountSnap;                    // целочисленный делитель
+    } else if (slipCount == drivenCount && slipCount != 0) {                                          // все ведущие проскальзывают
+        double avg = sum / (double)slipCountSnap;                                                     // целочисленный делитель
         if (avg > 1.0) {
             avg = 1.0;
         } else if (!(avg >= 0.0)) { // avg < 0 или NaN
@@ -3988,7 +3989,10 @@ void CarVBase::make_inner_EngineGearboxUpdate() {
         mFilterEngineTach.AddVal(0.0f, "make_inner:filterEngineTach#3");
         mEngineRpm        = (float)mFilterEngineTach.Calculate();
         mEngLoadSoundFlag = 0;
-        mGearIndex        = kGearNeutral;
+        // H-КПП: заглохший двигатель оставляет выбранную передачу, а не нейтраль
+        if (!gControlsSettings.hPattern) {
+            mGearIndex = kGearNeutral;
+        }
         goto LABEL_207;
     }
 
@@ -4042,10 +4046,12 @@ void CarVBase::make_inner_EngineGearboxUpdate() {
                 creepBoost = (1.3888888359069735 - absPlanarSpeed) * 0.7200000274658152;
             }
             double idleThrottle = EngineDragTorqueRatio(mEngineRpm) + creepBoost * 0.2;
-            if (mGearIndex == kGearFirst && idleThrottle > (double)throttle && !(std::fabs((double)mPlanarSpeed) >= 2.0)) {
+            // При требовании выжима сцепления холостой подпор первой/задней передачи
+            // отключён: без выжатого сцепления двигатель глохнет и на них
+            if (mGearIndex == kGearFirst && !gControlsSettings.requireClutch && idleThrottle > (double)throttle && !(std::fabs((double)mPlanarSpeed) >= 2.0)) {
                 throttle = (float)idleThrottle;
             }
-            if (mGearIndex == kGearReverse) {
+            if (mGearIndex == kGearReverse && !gControlsSettings.requireClutch) {
                 double reverseIdleThrottle = idleThrottle * 0.2;
                 if (!((double)throttle >= reverseIdleThrottle) && !(std::fabs((double)mPlanarSpeed) >= 2.0)) {
                     throttle = (float)reverseIdleThrottle;
@@ -4061,6 +4067,10 @@ void CarVBase::make_inner_EngineGearboxUpdate() {
                 shiftCmd = CarVCabState::kShiftNeutral;
             }
         }
+
+        // Выжатое сцепление размыкает двигатель и КПП: газ свободно крутит
+        // двигатель (обороты как в нейтрали), но момент на колёса не идёт
+        const bool clutchDisengaged = mCabState.mClutchInput > 0.3f;
 
         // --- throttleActive: газ/передача активны ---
         int throttleActive;
@@ -4307,9 +4317,11 @@ void CarVBase::make_inner_EngineGearboxUpdate() {
         // --- крутящий момент на колесе + fuel-cut ---
         {
             double blended = EngineTorqueBlended(mEngineRpm, throttle);
-            mEngineTorque  = (float)DriveForceCurGear2((float)blended);
+            mEngineTorque  = clutchDisengaged ? 0.0f : (float)DriveForceCurGear2((float)blended);
             if ((double)now - (double)mStallCheckTime >= (double)mStallCheckDelay) {
-                if (!mIsAutoGearbox && mGearIndex != kGearNeutral && (double)mRedlineRpm * 0.1 > (double)mEngineRpm) {
+                // Выжатое сцепление размыкает двигатель - от глохания спасает
+                const bool clutchHeld = mCabState.mClutchInput > 0.3f;
+                if (!mIsAutoGearbox && mGearIndex != kGearNeutral && (double)mRedlineRpm * 0.1 > (double)mEngineRpm && !clutchHeld) {
                     mCabState.mStartStallCmd = CarVCabState::kStartStallStop;
                 }
                 mStallCheckTime = 0.0f;

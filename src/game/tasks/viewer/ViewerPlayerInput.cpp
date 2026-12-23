@@ -301,10 +301,13 @@ void Viewer::ProcessPlayerInput() {
 }
 
 // Педали, руль и кнопки действий в cab-состояние.
+static float ClutchInput();
+
 void Viewer::ReadCabControls(CarVBase* car) {
     mAttachedVehicle->mCarData->TractionRatio();
     car->mCabState.mBrakeInput    = 0.0f;
     car->mCabState.mThrottleInput = 0.0f;
+    car->mCabState.mClutchInput   = ClutchInput();
 
     const int32 accel           = GetActionKeyState(kActionAccel) != 0;
     const int32 brake           = GetActionKeyState(kActionBrake) != 0;
@@ -377,6 +380,27 @@ void Viewer::ReadCabControls(CarVBase* car) {
     car->mCabState.mSteerRightPressed   = static_cast<uint8>(GetActionKeyState(kActionSteerRight) != 0);
 }
 
+// Выжим педали сцепления [0,1] по привязанной оси (ControlsSettings.clutchAxis)
+static float ClutchInput() {
+    const int32 code = gControlsSettings.clutchAxis;
+    if (!input::IsAxisCode(code)) {
+        return 0.0f;
+    }
+    const float v = gAxisEntries[input::AxisSlotOfCode(code)].value;
+    switch (input::AxisVariantOfCode(code)) {
+        case input::kAxisPlus:
+            return (v + 1.0f) * 0.5f;
+        case input::kAxisMinus:
+            return (1.0f - v) * 0.5f;
+        case input::kAxisPlusFull:
+            return v > 0.0f ? v : 0.0f;
+        case input::kAxisMinusFull:
+            return v < 0.0f ? -v : 0.0f;
+        default:
+            return 0.0f;
+    }
+}
+
 // Команда переключения передачи по кнопкам КПП.
 void Viewer::ReadShiftCommand(CarVBase* car) {
     int16& command = car->mCabState.mShiftCommand;
@@ -408,20 +432,29 @@ void Viewer::ReadShiftCommand(CarVBase* car) {
         return;
     }
 
+    // Сцепление: при требовании выжима передача не включается без педали; без
+    // привязанной оси или при выключенном требовании - авто-сцепление
+    const bool clutchOk = !gControlsSettings.requireClutch || !input::IsAxisCode(gControlsSettings.clutchAxis) || ClutchInput() > 0.3f;
+
     // H-образная КПП: передача включается напрямую своей кнопкой, отпущенная
     // ручка (ни одна кнопка не нажата) - нейтраль
     if (gControlsSettings.hPattern) {
         if (GetActionKeyState(kActionGearReverse)) {
-            command = CarVCabState::kShiftReverse;
+            command = clutchOk ? CarVCabState::kShiftReverse : CarVCabState::kShiftNone;
             return;
         }
         for (int32 gear = 0; gear < mAttachedVehicle->mCarData->mTechGearsCount - 1; ++gear) {
             if (GetActionKeyState(gear + kActionGear1)) {
-                command = static_cast<int16>(gear + CarVCabState::kShiftFirst);
+                command = clutchOk ? static_cast<int16>(gear + CarVCabState::kShiftFirst) : CarVCabState::kShiftNone;
                 return;
             }
         }
         command = CarVCabState::kShiftNeutral;
+        return;
+    }
+
+    if (!clutchOk) {
+        command = CarVCabState::kShiftNone;
         return;
     }
 
