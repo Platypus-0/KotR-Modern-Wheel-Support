@@ -20,6 +20,8 @@ struct JoyDeviceCaps {
     uint16 mNumButtons;
     uint16 mNumPovs;
     uint16 mNumSliders;      // не больше двух
+    uint16 mVendor;          // USB VID
+    uint16 mProduct;         // USB PID
     char mProductName[260];
     char mInstanceName[260]; // ключ профилей kmjin.ini и $dev_NNN
 };
@@ -41,6 +43,8 @@ using JoyState = platform::JoystickState;
 // 0x578F70 - опрос выбранного устройства. dumpLog != 0 дописывает снимок в joydata.log; единственный вызыватель -
 // GameApp::Draw2D - шлёт 0. Возврат 0 = состояние получено, иначе код ошибки
 int32 joyReadState(JoyState* state, int32 dumpLog);
+// Опрос второго устройства (КПП отдельным USB); возврат 0 = состояние получено
+int32 joyReadStateSecondary(JoyState* state);
 
 // 0x52FFF0 - вторая точка входа ResetKeyStates: отпустить все записи, которых нет ни в одной привязке.
 // Единственный вызыватель - Draw2D

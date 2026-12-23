@@ -194,6 +194,13 @@ void InitKeyNameTables() {
         sprintf(axis[2], "J A%d+F     (VA_JOYSTICK_%02d)", i + 1, i);
         sprintf(axis[3], "J A%d-F     (VA_JOYSTICK_%02d)", i + 1, i);
     }
+    // Второе устройство: кнопки и POV с префиксом J2
+    for (int32 i = 0; i < input::kJoy2ButtonCount; ++i) {
+        sprintf(gInputCodeNames[input::kCodeJoy2ButtonFirst + i], "J2 B%d      (VK_JOY2BUTTON_%02d)", i + 1, i);
+    }
+    for (int32 i = 0; i < input::kJoy2PovDirCount; ++i) {
+        sprintf(gInputCodeNames[input::kCodeJoy2PovFirst + i], "J2 povB%d   (VK_JOY2POVBUTTON_%02d)", i + 1, i);
+    }
 
     for (int32 i = 0; i < kActionCount; ++i) {
         sprintf(gActionNames[i], "%d (VVK_undefined)", i);

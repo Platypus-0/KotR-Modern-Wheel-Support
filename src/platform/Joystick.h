@@ -104,6 +104,9 @@ struct JoystickInfo {
     JoyDeviceKind mKind;
     char mProductName[kJoyNameLength];
     char mInstanceName[kJoyNameLength];
+    // USB VID/PID - устойчивый идентификатор устройства для привязок и выбора
+    uint16 mVendor;
+    uint16 mProduct;
     // Устройство сообщило свой подтип (руль, геймпад, джойстик...): такое
     // выбирается первым
     bool mHasKnownSubtype;
@@ -162,6 +165,16 @@ int32 JoystickSelect(int32 index, const JoystickSelectParams& params, JoystickSe
 int32 JoystickAcquire(bool acquire);
 // Опросить текущее устройство; потерянный захват восстанавливается
 int32 JoystickPoll(JoystickState* state);
+// Второе устройство (например, КПП отдельным USB): открывается и опрашивается
+// параллельно с основным, не затрагивая его выбор и force feedback.
+// Сделать устройство index вторым; index < 0 - убрать второе устройство
+int32 JoystickSelectSecondary(int index);
+// Есть второе устройство
+bool JoystickSecondarySelected();
+// Индекс второго устройства (-1 - нет)
+int32 JoystickSecondaryIndex();
+// Опросить второе устройство; без него - kJoyResultNotInitialized
+int32 JoystickPollSecondary(JoystickState* state);
 // Вибрация текущего геймпада: low - низкочастотный (тяжёлый) мотор, high -
 // высокочастотный, 0..1. Без нового вызова моторы гаснут через durationMs.
 int32 JoystickRumble(float low, float high, uint32 durationMs);

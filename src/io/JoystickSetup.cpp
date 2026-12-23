@@ -1,6 +1,7 @@
 #include "io/Joystick.h"
 
 #include "core/Log.h"
+#include "input/ControlsSettings.h"
 #include "input/InputPoll.h"
 #include "platform/Joystick.h"
 
@@ -109,6 +110,8 @@ int32 InitJoysticks(int32 deadZone) {
         caps.mNumButtons = info.mNumButtons;
         caps.mNumPovs    = info.mNumPovs;
         caps.mNumSliders = info.mNumSliders;
+        caps.mVendor     = info.mVendor;
+        caps.mProduct    = info.mProduct;
     }
 
     if (gJoyDeviceCount != 0) {
@@ -141,5 +144,24 @@ int32 InitJoysticks(int32 deadZone) {
         }
         SetCurrentJoystick(index, static_cast<float>(deadZone));
     }
+    ApplySecondaryDevice();
     return platform::JoystickIsSelected() ? platform::kJoyResultOk : platform::kJoyResultFail;
+}
+
+// Второе устройство по USB VID/PID из настроек (КПП отдельным USB). Не совпадает
+// с основным устройством; при отсутствии совпадения второе устройство снимается.
+void ApplySecondaryDevice() {
+    const int32 vendor  = gControlsSettings.secondaryVendor;
+    const int32 product = gControlsSettings.secondaryProduct;
+    if (vendor == 0 && product == 0) {
+        platform::JoystickSelectSecondary(-1);
+        return;
+    }
+    for (int32 i = 0; i < gJoyDeviceCount; ++i) {
+        if (i != gCurrentJoyIndex && gJoyDeviceTable[i].mVendor == vendor && gJoyDeviceTable[i].mProduct == product) {
+            platform::JoystickSelectSecondary(i);
+            return;
+        }
+    }
+    platform::JoystickSelectSecondary(-1);
 }

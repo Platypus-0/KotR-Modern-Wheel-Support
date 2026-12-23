@@ -39,6 +39,11 @@ int32 SetCurrentJoystick(int32 index, float deadZone);
 // 0x578CE0 - SetCurrentJoystick с параметрами последнего вызова
 int32 ReselectJoystick(int32 index);
 
+// Выбрать второе устройство (КПП отдельным USB) по USB VID/PID из настроек
+// controls; 0/0 - снять второе устройство. Вызывается после InitJoysticks и
+// при смене настроек.
+void ApplySecondaryDevice();
+
 // 0x577F50 - захватить или отпустить текущее устройство с колбэками до
 // и после. Без устройства - 1, иначе код результата захвата.
 int32 AcquireJoystick(int32 acquire);

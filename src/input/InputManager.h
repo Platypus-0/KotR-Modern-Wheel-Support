@@ -98,8 +98,8 @@ enum GameAction : int32 {
     kActionMyCompany     = 44,
 };
 // 0x6EF878 - имена кодов ввода: 0..299 - клавиши и кнопки (индекс gKeyEntries),
-// 300 + 4 * ось + вариант - восемь осей по четыре варианта
-const int32 kInputCodeCount = 332;
+// 300 + 4 * ось + вариант - восемь осей по четыре варианта, 500.. - второе устройство
+const int32 kInputCodeCount = input::kKeyEntryCount;
 extern char gInputCodeNames[kInputCodeCount][40];
 // 0x55FA60 - заполнить обе таблицы
 void InitKeyNameTables();

@@ -61,6 +61,10 @@ int32 joyReadState(JoyState* state, int32 dumpLog) {
     return 0;
 }
 
+int32 joyReadStateSecondary(JoyState* state) {
+    return platform::JoystickPollSecondary(state) < 0 ? -1 : 0;
+}
+
 // 0x52FFF0
 void ReleaseUnboundKeys(KeyEntry* entries) {
     for (int32 i = 0; i < input::kKeyEntryCount; ++i) {

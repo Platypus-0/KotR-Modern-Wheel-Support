@@ -21,6 +21,10 @@ struct ControlsSettings : config::Section<ControlsSettings, config::Scope::User>
 
     CONFIG_FIELD(bool, touch, kDefaultTouchControls, {.label = "Сенсорное управление"})
     CONFIG_FIELD(Steer, steer, Steer::Touch, {.label = "Руль", .tooltip = "touch - касанием экрана, tilt - наклоном устройства; без датчика - касанием", .names = kSteerNames})
+    // Второе устройство (КПП отдельным USB), опрашивается параллельно с рулём.
+    // Выбор по USB VID/PID - привязки не теряются при переподключении в другой порт
+    CONFIG_FIELD(int32, secondaryVendor, 0, {.min = 0, .max = 65535, .label = "Второе устройство: VID", .tooltip = "USB VID второго устройства (КПП); 0 - не выбрано"})
+    CONFIG_FIELD(int32, secondaryProduct, 0, {.min = 0, .max = 65535, .label = "Второе устройство: PID", .tooltip = "USB PID второго устройства (КПП); 0 - не выбрано"})
 };
 
 extern ControlsSettings& gControlsSettings;

@@ -21,6 +21,14 @@ constexpr int32 kCodeJoyPovFirst    = kCodeJoyButtonFirst + kJoyButtonCount;
 constexpr int32 kJoyPovDirCount     = 4; // вверх, влево, вниз, вправо
 constexpr int32 kCodeJoyEnd         = kCodeJoyPovFirst + kJoyPovDirCount;
 
+// Второе устройство (например, КПП отдельным USB): свой диапазон кодов кнопок и
+// POV, опрашивается параллельно с основным
+constexpr int32 kCodeJoy2ButtonFirst = 500;
+constexpr int32 kJoy2ButtonCount     = 32;
+constexpr int32 kCodeJoy2PovFirst    = kCodeJoy2ButtonFirst + kJoy2ButtonCount;
+constexpr int32 kJoy2PovDirCount     = 4;
+constexpr int32 kCodeJoy2End         = kCodeJoy2PovFirst + kJoy2PovDirCount;
+
 // Варианты кода оси: половина хода от центра или полный ход от края
 enum AxisVariant : int32 {
     kAxisPlus         = 0,
@@ -63,14 +71,17 @@ enum PadStickDir : int32 {
     kStickRight = 3,
 };
 
-// Размер gKeyEntries и таблицы имён
-constexpr int32 kKeyEntryCount = kCodePadEnd;
+// Размер gKeyEntries и таблицы имён: наибольший код + 1 (второе устройство)
+constexpr int32 kKeyEntryCount = kCodeJoy2End;
 
 // Кнопки устройства с таймером отпускания: кнопки и POV джойстика, затем все
-// кнопки геймпада
-constexpr int32 kJoyDeviceKeyCount = kCodeJoyEnd - kCodeJoyButtonFirst;
-constexpr int32 kPadDeviceKeyCount = kCodePadEnd - kCodePadFirst;
-constexpr int32 kDeviceKeyCount    = kJoyDeviceKeyCount + kPadDeviceKeyCount;
+// кнопки геймпада, затем кнопки и POV второго устройства
+constexpr int32 kJoyDeviceKeyCount  = kCodeJoyEnd - kCodeJoyButtonFirst;
+constexpr int32 kPadDeviceKeyCount  = kCodePadEnd - kCodePadFirst;
+constexpr int32 kJoy2DeviceKeyCount = kCodeJoy2End - kCodeJoy2ButtonFirst;
+constexpr int32 kDeviceKeyCount     = kJoyDeviceKeyCount + kPadDeviceKeyCount + kJoy2DeviceKeyCount;
+// Индекс первого кода второго устройства в общем ряду DeviceKeyCode
+constexpr int32 kJoy2DeviceKeyBase = kJoyDeviceKeyCount + kPadDeviceKeyCount;
 
 constexpr int32 AxisCode(int32 slot, int32 variant) {
     return kCodeAxisFirst + kAxisVariantCount * slot + variant;
@@ -91,7 +102,12 @@ constexpr int32 AxisVariantOfCode(int32 code) {
 // Код, у которого есть запись gKeyEntries; kCodeUnbound указывает на нулевую
 // запись перед таблицей
 constexpr bool IsKeyCode(int32 code) {
-    return (code >= kCodeUnbound && code < kCodeJoyEnd) || (code >= kCodePadFirst && code < kCodePadEnd);
+    return (code >= kCodeUnbound && code < kCodeJoyEnd) || (code >= kCodePadFirst && code < kCodePadEnd) || (code >= kCodeJoy2ButtonFirst && code < kCodeJoy2End);
+}
+
+// Код кнопки/POV второго устройства
+constexpr bool IsJoy2Code(int32 code) {
+    return code >= kCodeJoy2ButtonFirst && code < kCodeJoy2End;
 }
 
 constexpr bool IsPadCode(int32 code) {
@@ -99,7 +115,13 @@ constexpr bool IsPadCode(int32 code) {
 }
 
 constexpr int32 DeviceKeyCode(int32 index) {
-    return index < kJoyDeviceKeyCount ? kCodeJoyButtonFirst + index : kCodePadFirst + (index - kJoyDeviceKeyCount);
+    if (index < kJoyDeviceKeyCount) {
+        return kCodeJoyButtonFirst + index;
+    }
+    if (index < kJoy2DeviceKeyBase) {
+        return kCodePadFirst + (index - kJoyDeviceKeyCount);
+    }
+    return kCodeJoy2ButtonFirst + (index - kJoy2DeviceKeyBase);
 }
 
 constexpr int32 PadButtonCode(int32 button) {

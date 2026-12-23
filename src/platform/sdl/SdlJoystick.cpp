@@ -35,6 +35,10 @@ SDL_Haptic* sHaptic      = nullptr;
 uint32 sHapticGeneration = 0;
 JoystickSelectParams sParams {};
 
+// Второе устройство (КПП отдельным USB): свой дескриптор, не зависит от основного
+int32 sSecondarySelected         = -1;
+SDL_Joystick* sSecondaryJoystick = nullptr;
+
 bool sVirtualEnabled = false;
 float sVirtualAxis[kPadAxisCount] {};
 bool sVirtualButtons[kPadButtonCount] {};
@@ -124,6 +128,8 @@ bool DescribeDevice(SdlDevice& device) {
     info               = JoystickInfo {};
     CopyName(info.mProductName, SDL_GetJoystickNameForID(device.mId));
     CopyName(info.mInstanceName, info.mProductName);
+    info.mVendor          = SDL_GetJoystickVendorForID(device.mId);
+    info.mProduct         = SDL_GetJoystickProductForID(device.mId);
     info.mHasKnownSubtype = SDL_GetJoystickTypeForID(device.mId) != SDL_JOYSTICK_TYPE_UNKNOWN;
 
     if (OpensAsGamepad(device.mId)) {
@@ -414,7 +420,12 @@ int32 JoystickInit() {
 
 void JoystickShutdown() {
     CloseSelected();
-    sDeviceCount = 0;
+    if (sSecondaryJoystick) {
+        SDL_CloseJoystick(sSecondaryJoystick);
+        sSecondaryJoystick = nullptr;
+    }
+    sSecondarySelected = -1;
+    sDeviceCount       = 0;
     if (sInitialized) {
         SDL_QuitSubSystem(SDL_INIT_GAMEPAD | SDL_INIT_HAPTIC);
         sInitialized = false;
@@ -488,6 +499,63 @@ int32 JoystickPoll(JoystickState* state) {
         PollGamepad(state);
     } else {
         PollJoystick(state);
+    }
+    return kJoyResultOk;
+}
+
+int32 JoystickSelectSecondary(int index) {
+    if (sSecondaryJoystick) {
+        SDL_CloseJoystick(sSecondaryJoystick);
+        sSecondaryJoystick = nullptr;
+        sSecondarySelected = -1;
+    }
+    if (index < 0) {
+        return kJoyResultOk;
+    }
+    if (index >= sDeviceCount || index == sSelected || sDevices[index].mVirtual) {
+        return kJoyResultInvalidParam;
+    }
+    sSecondaryJoystick = SDL_OpenJoystick(sDevices[index].mId);
+    if (!sSecondaryJoystick) {
+        LogSdlError("SDL_OpenJoystick(secondary)");
+        return kJoyResultFail;
+    }
+    sSecondarySelected = index;
+    char text[300];
+    std::snprintf(text, sizeof(text), "\nJOYSTICK(SDL): secondary #%d \"%s\"", index, sDevices[index].mInfo.mInstanceName);
+    WriteLogLine(text);
+    return kJoyResultOk;
+}
+
+bool JoystickSecondarySelected() {
+    return sSecondarySelected >= 0 && sSecondaryJoystick != nullptr;
+}
+
+int32 JoystickSecondaryIndex() {
+    return sSecondarySelected;
+}
+
+int32 JoystickPollSecondary(JoystickState* state) {
+    if (!sSecondaryJoystick) {
+        return kJoyResultNotInitialized;
+    }
+    SDL_UpdateJoysticks();
+    if (!SDL_JoystickConnected(sSecondaryJoystick)) {
+        return kJoyResultFail;
+    }
+    const int32 axes = SDL_GetNumJoystickAxes(sSecondaryJoystick);
+    for (int32 i = 0; i < 6; ++i) {
+        state->mAxis[i] = i < axes ? ScaleAxis(SDL_GetJoystickAxis(sSecondaryJoystick, i), 0, sParams.mAxisRange) : 0;
+    }
+    state->mSlider[0] = axes > 6 ? ScaleAxis(SDL_GetJoystickAxis(sSecondaryJoystick, 6), 0, sParams.mAxisRange) : 0;
+    state->mSlider[1] = axes > 7 ? ScaleAxis(SDL_GetJoystickAxis(sSecondaryJoystick, 7), 0, sParams.mAxisRange) : 0;
+    const int32 hats  = SDL_GetNumJoystickHats(sSecondaryJoystick);
+    for (int32 i = 0; i < kJoyPovCount; ++i) {
+        state->mPov[i] = i < hats ? HatToPov(SDL_GetJoystickHat(sSecondaryJoystick, i)) : 0xFFFFFFFF;
+    }
+    const int32 buttons = SDL_GetNumJoystickButtons(sSecondaryJoystick);
+    for (int32 i = 0; i < kJoyButtonCount; ++i) {
+        state->mButtons[i] = i < buttons && SDL_GetJoystickButton(sSecondaryJoystick, i) ? JoystickState::kButtonDown : 0;
     }
     return kJoyResultOk;
 }

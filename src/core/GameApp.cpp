@@ -126,24 +126,46 @@ bool IsDeviceKeyPressed(const JoyState& state, const JoyDeviceCaps* caps, int32 
     return IsPadAxisPressed(negativeDir ? -response : response);
 }
 
-// Кнопки устройства -> gKeyEntries. Нажатие пишется в таблицу клавиш только на фронте; отпускание
-// отложено на 0.3 с после последнего кадра удержания и только у записи, задействованной в привязках
+// Нажатие/отпускание одной кнопки устройства по индексу в ряду DeviceKeyCode.
+// Нажатие пишется в таблицу клавиш только на фронте; отпускание отложено на 0.3 с
+// после последнего кадра удержания и только у записи, задействованной в привязках
+void UpdateDeviceKeyEntry(int32 i, bool pressed, float now) {
+    KeyEntry& entry = gKeyEntries[input::DeviceKeyCode(i)];
+    if (pressed) {
+        if (gPadButtonHeld[i] == 0) {
+            entry.pressed = 1;
+        }
+        gPadButtonHeld[i]      = 1;
+        gPadButtonPressTime[i] = now;
+    } else {
+        gPadButtonHeld[i] = 0;
+        if (entry.used && static_cast<double>(now) - static_cast<double>(gPadButtonPressTime[i]) > 0.3) {
+            entry.pressed = 0;
+        }
+    }
+}
+
+// Кнопки основного устройства и геймпада -> gKeyEntries
 void UpdateDeviceKeys(const JoyState& state, float now) {
     const JoyDeviceCaps* const caps = gJoyDeviceCaps;
-    for (int32 i = 0; i < input::kDeviceKeyCount; ++i) {
-        KeyEntry& entry = gKeyEntries[input::DeviceKeyCode(i)];
-        if (IsDeviceKeyPressed(state, caps, input::DeviceKeyCode(i))) {
-            if (gPadButtonHeld[i] == 0) {
-                entry.pressed = 1;
-            }
-            gPadButtonHeld[i]      = 1;
-            gPadButtonPressTime[i] = now;
+    for (int32 i = 0; i < input::kJoy2DeviceKeyBase; ++i) {
+        UpdateDeviceKeyEntry(i, IsDeviceKeyPressed(state, caps, input::DeviceKeyCode(i)), now);
+    }
+}
+
+// Кнопки и POV второго устройства -> коды 500..
+void UpdateDeviceKeysSecondary(const JoyState& state, float now) {
+    using namespace input;
+    const JoyDeviceCaps* const caps = &gJoyDeviceTable[platform::JoystickSecondaryIndex()];
+    for (int32 i = 0; i < kJoy2DeviceKeyCount; ++i) {
+        bool pressed;
+        if (i < kJoy2ButtonCount) {
+            pressed = (state.mButtons[i] & JoyState::kButtonDown) != 0;
         } else {
-            gPadButtonHeld[i] = 0;
-            if (entry.used && static_cast<double>(now) - static_cast<double>(gPadButtonPressTime[i]) > 0.3) {
-                entry.pressed = 0;
-            }
+            const uint32 pov = state.mPov[0];
+            pressed          = caps->mNumPovs != 0 && static_cast<uint16>(pov) != JoyState::kPovCentered && pov == kPovDirAngles[i - kJoy2ButtonCount];
         }
+        UpdateDeviceKeyEntry(kJoy2DeviceKeyBase + i, pressed, now);
     }
 }
 
@@ -459,6 +481,10 @@ void GameApp::PollDeviceInput() {
         if (joyReadState(&state, 0) == 0) {
             UpdateDeviceKeys(state, now);
             UpdateDeviceAxes(state);
+        }
+        JoyState state2 {};
+        if (joyReadStateSecondary(&state2) == 0) {
+            UpdateDeviceKeysSecondary(state2, now);
         }
     }
 }

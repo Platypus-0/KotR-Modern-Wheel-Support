@@ -557,6 +557,17 @@ MenuControls::MenuControls(ScreenElement* src)
         gJoyButtonNames[i] = joyButtonBuf[i];
     }
 
+    // Кнопки и POV второго устройства (КПП отдельным USB)
+    static char joy2ButtonBuf[32][8];
+    for (int i = 0; i < 32; ++i) {
+        snprintf(joy2ButtonBuf[i], sizeof(joy2ButtonBuf[i]), "J2 B%d", i + 1);
+        gKeyNames[input::kCodeJoy2ButtonFirst + i] = joy2ButtonBuf[i];
+    }
+    static const char* const joy2PovNames[4] = {"J2 POV 1", "J2 POV 2", "J2 POV 3", "J2 POV 4"};
+    for (int i = 0; i < 4; ++i) {
+        gKeyNames[input::kCodeJoy2PovFirst + i] = joy2PovNames[i];
+    }
+
     static char joyAxisBuf[8][4][8];
     for (int axis = 0; axis < 8; ++axis) {
         snprintf(joyAxisBuf[axis][JOY_AXIS_POS], 8, "J A%d+", axis + 1);
