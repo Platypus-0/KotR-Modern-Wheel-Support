@@ -3,6 +3,9 @@
 #include "core/Log.h"
 #include "input/ControlsSettings.h"
 #include "input/InputPoll.h"
+#include "io/FfbSettings.h"
+#include "io/MozaLed.h"
+#include "platform/ForceFeedback.h"
 #include "platform/Joystick.h"
 
 #include <cstdio>
@@ -145,12 +148,16 @@ int32 InitJoysticks(int32 deadZone) {
         SetCurrentJoystick(index, static_cast<float>(deadZone));
     }
     ApplySecondaryDevice();
+    if (gControlsSettings.ledTacho) {
+        mozaled::Init();
+    }
     return platform::JoystickIsSelected() ? platform::kJoyResultOk : platform::kJoyResultFail;
 }
 
 // Второе устройство по USB VID/PID из настроек (КПП отдельным USB). Не совпадает
 // с основным устройством; при отсутствии совпадения второе устройство снимается.
 void ApplySecondaryDevice() {
+    platform::FfbSetGlobalGain(gFfbSettings.gain);
     const int32 vendor  = gControlsSettings.secondaryVendor;
     const int32 product = gControlsSettings.secondaryProduct;
     if (vendor == 0 && product == 0) {

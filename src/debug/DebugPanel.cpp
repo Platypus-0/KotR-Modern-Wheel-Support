@@ -21,6 +21,7 @@ const DebugPanelSection kSections[] = {
     {"Игрок", DrawUserSettingsSection},
     {"Машина", DrawPlayerVehicleSection},
     {"КПП", DrawGearboxSection},
+    {"Руль", DrawWheelSection},
     {"Инструменты", DrawToolsSection},
 };
 

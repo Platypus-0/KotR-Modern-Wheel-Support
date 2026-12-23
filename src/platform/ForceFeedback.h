@@ -98,5 +98,8 @@ int32 FfbPause();
 int32 FfbContinue();
 // Встроенная автоцентровка устройства
 int32 FfbSetAutoCenter(bool enable);
+// Общий множитель силы всех эффектов (уровень отдачи); действует при следующей
+// заливке параметров эффекта
+void FfbSetGlobalGain(float gain);
 
 } // namespace platform

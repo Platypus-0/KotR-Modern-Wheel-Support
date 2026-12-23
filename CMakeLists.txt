@@ -248,7 +248,7 @@ if (king_have_libavcodec AND WIN32 AND KING_FFMPEG_ROOT)
     endforeach()
 endif()
 if (WIN32)
-    target_link_libraries(king PRIVATE winmm vfw32 d3d11 dxgi dwmapi ws2_32)
+    target_link_libraries(king PRIVATE winmm vfw32 d3d11 dxgi dwmapi ws2_32 setupapi)
     # D3DCompile зовёт только imgui_impl_dx11 для двух своих шейдеров
     target_link_libraries(king PRIVATE d3dcompiler)
 elseif (ANDROID)

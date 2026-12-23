@@ -378,6 +378,14 @@ void Viewer::ReadCabControls(CarVBase* car) {
     car->mCabState.mSteerCenterSmoothed = static_cast<float>(curve);
     car->mCabState.mSteerLeftPressed    = static_cast<uint8>(GetActionKeyState(kActionSteerLeft) != 0);
     car->mCabState.mSteerRightPressed   = static_cast<uint8>(GetActionKeyState(kActionSteerRight) != 0);
+
+    // Чувствительность педалей: gamma-кривая отклика газа/тормоза/сцепления
+    const float gamma = gControlsSettings.pedalGamma;
+    if (gamma != 1.0f) {
+        car->mCabState.mThrottleInput = std::pow(car->mCabState.mThrottleInput, gamma);
+        car->mCabState.mBrakeInput    = std::pow(car->mCabState.mBrakeInput, gamma);
+        car->mCabState.mClutchInput   = std::pow(car->mCabState.mClutchInput, gamma);
+    }
 }
 
 // Выжим педали сцепления [0,1] по привязанной оси (ControlsSettings.clutchAxis)

@@ -4,6 +4,7 @@
 #include "input/InputPoll.h" // gCurrentJoyIndex, gJoyDeviceCaps
 #include "io/FfbEffectList.h"
 #include "io/GamepadRumble.h"
+#include "io/MozaLed.h"
 #include "platform/ForceFeedback.h"
 #include "platform/Joystick.h"
 
@@ -127,6 +128,7 @@ void ReleaseJoystickEffects() {
 void ReleaseJoysticks() {
     gCurrentJoyIndex = 0;
     gJoyDeviceCount  = 0;
+    mozaled::Shutdown();
     ReleaseJoystickEffects();
     if (platform::JoystickIsSelected()) {
         platform::JoystickAcquire(false);

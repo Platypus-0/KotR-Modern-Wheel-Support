@@ -33,6 +33,15 @@ struct ControlsSettings : config::Section<ControlsSettings, config::Scope::User>
     // при выключенном требовании - авто-сцепление
     CONFIG_FIELD(int32, clutchAxis, -1, {.min = -1, .max = 400, .label = "Ось сцепления", .tooltip = "Код оси педали сцепления; -1 - не назначена"})
     CONFIG_FIELD(bool, requireClutch, false, {.label = "Требовать выжим сцепления", .tooltip = "Передача включается только при выжатой педали; без педали - авто-сцепление"})
+    // Чувствительность педалей: gamma-кривая отклика (значение^gamma).
+    // >1 - мягче начало нажатия, <1 - резче
+    CONFIG_FIELD(float, pedalGamma, 1.0f, {.min = 0.3, .max = 3.0, .label = "Чувствительность педалей", .tooltip = "Gamma-кривая газа/тормоза/сцепления: больше 1 - мягче начало, меньше 1 - резче", .format = "%.2f"})
+    // Визуальный руль в кабине: полный угол поворота (lock-to-lock) в градусах,
+    // синхронизирован с физической осью руля
+    CONFIG_FIELD(float, wheelVisualDegrees, 900.0f, {.min = 180.0, .max = 1440.0, .label = "Угол руля в кабине, град", .tooltip = "Полный поворот визуального руля (lock-to-lock); под угол физического руля", .format = "%.0f"})
+    // LED-тахометр на руле Moza (serial-протокол базы). По умолчанию выключен:
+    // работает на Moza R3/R5, требует закрытого Pit House
+    CONFIG_FIELD(bool, ledTacho, false, {.label = "LED-тахометр Moza", .tooltip = "Шкала оборотов на светодиодах руля Moza R3/R5; требуется закрыть Pit House. На рулях других производителей не работает"})
 };
 
 extern ControlsSettings& gControlsSettings;

@@ -29,6 +29,7 @@
 #include "graphics/Renderer.h"
 #include "graphics/frame/FrameRenderer.h"
 #include "graphics/scene3d/Scene3D.h"
+#include "input/ControlsSettings.h"
 #include "input/InputManager.h"
 #include "math/EngineAxes.h"
 #include "ui/hud/HudLayout.h"
@@ -548,8 +549,15 @@ void CabChan::UpdateCabView() {
 
     Vehicle* const veh = viewer->mAttachedVehicle;
     if (CarVBase* const cd = veh->mCarData) {
-        // Угол руля (-1..+1) разворачивает рулевое пространство на четверть оборота
-        rule = Matrix::RotationZ((float)((double)cd->mSteerInput * 1.5707963267948966)) * rule;
+        // Визуальный руль синхронизирован с физической осью руля (-1..+1),
+        // масштабированной на настроенный полный угол; без оси (клавиатура) -
+        // физический ввод руля
+        float steer = cd->mSteerInput;
+        if (gAxisPtr2058) {
+            steer = gAxisPtr2058->value;
+        }
+        const float halfRangeRad = gControlsSettings.wheelVisualDegrees * 0.5f * 0.017453292519943295f;
+        rule                     = Matrix::RotationZ(steer * halfRangeRad) * rule;
     }
 
     // Отметки времени переключения бокового обзора; в поле и в разность

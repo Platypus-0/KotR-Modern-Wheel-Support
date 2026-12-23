@@ -45,6 +45,7 @@
 #include "io/FilePath.h"
 #include "io/GameFile.h"
 #include "io/Joystick.h"
+#include "io/MozaLed.h"
 #include "net/NetSession.h"
 #include "platform/Events.h"
 #include "platform/Platform.h"
@@ -487,6 +488,13 @@ void GameApp::PollDeviceInput() {
             UpdateDeviceKeysSecondary(state2, now);
         }
     }
+    // LED-тахометр Moza: в заезде по оборотам, вне заезда - 0 (полоса гаснет,
+    // непрерывная телеметрия не даёт ей мигать в меню)
+    float ledFraction = 0.0f;
+    if (gViewerInstance && gViewerInstance->mAttachedVehicle && gViewerInstance->mTachScaleX > 0.0f) {
+        ledFraction = gViewerInstance->mAttachedVehicle->mDashRpm / gViewerInstance->mTachScaleX;
+    }
+    mozaled::Update(ledFraction);
 }
 
 // 0x5E1FB0 - драйвер кадра, слот +0xA4 vtable семейства GameApp

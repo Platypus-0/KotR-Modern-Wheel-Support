@@ -20,6 +20,9 @@ namespace {
 constexpr uint32 kReportFlags = 0x02 | 0x10;
 constexpr uint32 kReportAxis  = 0;
 
+// Общий множитель силы всех эффектов (уровень отдачи)
+float sGlobalGain = 1.0f;
+
 void LogSdlError(const char* what) {
     char text[300];
     std::snprintf(text, sizeof(text), "\nJOYSTICK(SDL): %s failed - %s", what, SDL_GetError());
@@ -36,7 +39,7 @@ SDL_Haptic* LiveHaptic(FfbEffectId effect) {
 }
 
 int64 ApplyGain(int64 value, uint32 gain) {
-    return value * std::min<uint32>(gain, kFfbNominalMax) / kFfbNominalMax;
+    return static_cast<int64>(value * std::min<uint32>(gain, kFfbNominalMax) / kFfbNominalMax * sGlobalGain);
 }
 
 // Обратные к пересчёту SDL в DirectInput (x * 10000 / 0x7FFF с отсечением):
@@ -309,6 +312,10 @@ int32 FfbSetAutoCenter(bool enable) {
         return kJoyResultFail;
     }
     return kJoyResultOk;
+}
+
+void FfbSetGlobalGain(float gain) {
+    sGlobalGain = std::clamp(gain, 0.0f, 2.0f);
 }
 
 } // namespace platform

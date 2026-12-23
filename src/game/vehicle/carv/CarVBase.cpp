@@ -3561,8 +3561,19 @@ void CarVBase::CorrectTach(float* target) {
     mTachSlipFactor = 1.0f;
     if (mGearIndex == kGearNeutral || atLimitCount == drivenCount || mCabState.mClutchInput > 0.3f) { // нейтраль, все ведущие на упоре или выжатое сцепление
         targetRpm = (float)((double)clutch * redline * 3.0);
-    } else if (slipCount == drivenCount && slipCount != 0) {                                          // все ведущие проскальзывают
-        double avg = sum / (double)slipCountSnap;                                                     // целочисленный делитель
+        // Выжатое сцепление: двигатель разомкнут с КПП - обороты держат уровень
+        // езды (не падают), газ повышает; тяги и торможения двигателем нет
+        if (mCabState.mClutchInput > 0.3f) {
+            if (targetRpm < mEngineRpm) {
+                targetRpm = mEngineRpm;
+            }
+            const float idle = redline * 0.15f;
+            if (targetRpm < idle) {
+                targetRpm = idle;
+            }
+        }
+    } else if (slipCount == drivenCount && slipCount != 0) { // все ведущие проскальзывают
+        double avg = sum / (double)slipCountSnap;            // целочисленный делитель
         if (avg > 1.0) {
             avg = 1.0;
         } else if (!(avg >= 0.0)) { // avg < 0 или NaN
