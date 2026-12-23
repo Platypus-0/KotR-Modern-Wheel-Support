@@ -18,6 +18,7 @@
 #if defined(_WIN32)
 
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <vector>
 

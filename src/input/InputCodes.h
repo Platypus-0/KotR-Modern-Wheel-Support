@@ -105,11 +105,6 @@ constexpr bool IsKeyCode(int32 code) {
     return (code >= kCodeUnbound && code < kCodeJoyEnd) || (code >= kCodePadFirst && code < kCodePadEnd) || (code >= kCodeJoy2ButtonFirst && code < kCodeJoy2End);
 }
 
-// Код кнопки/POV второго устройства
-constexpr bool IsJoy2Code(int32 code) {
-    return code >= kCodeJoy2ButtonFirst && code < kCodeJoy2End;
-}
-
 constexpr bool IsPadCode(int32 code) {
     return (code >= kCodePadFirst && code < kCodePadEnd) || (IsAxisCode(code) && AxisSlotOfCode(code) >= kJoyAxisSlotCount);
 }
