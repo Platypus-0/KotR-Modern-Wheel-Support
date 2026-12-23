@@ -2,13 +2,15 @@
 #include "core/common.h"
 #include "io/FfbEffect.h"
 
-// cFFBEF_ResistOnMove - сопротивление руля на ходу (new 0xC).
+// cFFBEF_ResistOnMove - сопротивление руля на ходу (new 0xC). Сила постоянной
+// величины, которую считает игра от скорости поворота руля: device-side демпфер
+// воспроизводят не все рули. Эффект играет непрерывно (нулевая сила вместо
+// остановки), сила обновляется покадрово.
 class FfbResistOnMove : public FfbEffect {
 public:
-    // 0x577830 - GUID_Damper, коэффициенты 5000, мёртвая зона 500
     FfbResistOnMove();
-    // 0x5779A0 - гейн x10000, гистерезис 5%.
-    void SetGain(float gain);
+    // Сила x10000, гистерезис 5%.
+    void SetForce(float force);
 };
 
 inline FfbResistOnMove* gFfbResistOnMove = nullptr; // 0x696D18

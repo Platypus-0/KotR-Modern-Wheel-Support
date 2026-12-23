@@ -12,6 +12,7 @@
 #include "graphics/frame/HeadlightSettings.h"
 #include "graphics/frame/ReflectionSettings.h"
 #include "graphics/frame/ShadowSettings.h"
+#include "io/FfbSettings.h"
 #include "net/NetDevSettings.h"
 
 #ifdef KING_TEST_HARNESS
@@ -36,6 +37,7 @@ void RegisterSections() {
     Registry::AddDev("clods", gClodSettings);
     Registry::AddDev("abs", gAbsSettings);
     Registry::AddDev("tyreSmoke", gTyreSmokeSettings);
+    Registry::AddDev("ffb", gFfbSettings);
 }
 
 } // namespace

@@ -54,4 +54,16 @@ void FfbBounce::Play(float force, float duration) {
         WriteLogLine(buf);
     }
     platform::FfbStart(mEffect, 1);
+    mRemaining = duration;
+}
+
+void FfbBounce::Tick(float frameDt) {
+    if (mRemaining <= 0.0f) {
+        return;
+    }
+    mRemaining -= frameDt;
+    if (mRemaining <= 0.0f) {
+        mRemaining = 0.0f;
+        Stop();
+    }
 }

@@ -86,10 +86,14 @@ public:
     Matrix mCameraMatrix;           // 0x34 - текущая матрица камеры (из TheGame::GetViewMatrix)
     // 0x64 - блок текущей комнаты
     BlockBase* mRoomBlock;
-    int mVehTechId {-1};     // 0x68 - tech-id привязанной машины (-1 = нет)
-    int mSideViewStepRun {}; // 0x6C
-    int mFfbActive {1};      // 0x70 - force feedback не на паузе (0/1, make_sounds)
-    int mAirBrakeOn {};      // 0x74 - прошлое состояние "газ/пневмо" для шипения pss/pss2 (attach: car->mIsHandbrakeOn)
+    int mVehTechId {-1};           // 0x68 - tech-id привязанной машины (-1 = нет)
+    int mSideViewStepRun {};       // 0x6C
+    int mFfbActive {1};            // 0x70 - force feedback не на паузе (0/1, make_sounds)
+    float mPrevSteerAngleFfb {};   // угол руля прошлого кадра для демпфирования FFB
+    float mPrevSteerInputFfb {};   // ось руля прошлого кадра для демпфирования FFB
+    float mSteerVelFfbSmoothed {}; // сглаженная скорость поворота руля для демпфирования
+    float mDriftFfbSmoothed {};    // сглаженная сила увода FFB Driftage
+    int mAirBrakeOn {};            // 0x74 - прошлое состояние "газ/пневмо" для шипения pss/pss2 (attach: car->mIsHandbrakeOn)
     // Генератор шума FFB Driftage (MakeSounds): пробег колеса с прошлого толчка, порог пробега
     // до следующего, разброс и база порога, амплитуда толчка. Живые - элементы [0] и [1]
     // (передние колёса), [2]/[3] пишут только AttachVehicle и MakeSounds

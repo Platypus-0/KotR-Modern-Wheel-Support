@@ -11,10 +11,12 @@
 #include "game/vehicle/carv/Car_V.h"
 #include "game/vehicle/tech/TechData.h"
 #include "input/InputDevices.h"
+#include "input/InputManager.h"
 #include "io/FfbBounce.h"
 #include "io/FfbConstant.h"
 #include "io/FfbOffRoad.h"
 #include "io/FfbResistOnMove.h"
+#include "io/FfbSettings.h"
 #include "io/FfbToCenter.h"
 #include "io/GamepadRumble.h"
 #include "io/Joystick.h"
@@ -31,6 +33,9 @@ namespace {
 
 // Скорость, с которой кочки вибрируют геймпадом в полную силу
 constexpr float kRumbleRoughSpeed = 15.0f;
+
+// Постоянная времени фильтра скорости поворота руля для демпфирования, с
+constexpr float kSteerVelFilterTau = 0.1f;
 
 void LogFfb(const char* format, double a) {
     if (gPrintJoy) {
@@ -92,13 +97,26 @@ int32 Viewer::UpdateFfbPause(CarVBase* car) {
 // Самоцентрирование, сопротивление, увод руля по контактам передних колёс и
 // повреждение рулевого.
 void Viewer::UpdateSteeringFfb(Vehicle* veh, CarVBase* car, int32 ffbGate, float invFrameDt) {
-    if (!gInputDevicesReady || !mFfbActive) {
+    const float steerAngle = car->mCurrentSteerAngle;
+    const float steerInput = gAxisPtr2058 ? gAxisPtr2058->value : 0.0f;
+    if (!gInputDevicesReady || !mFfbActive || !ffbGate) {
+        // Пока FFB выключен, ввод отслеживается: на первом кадре после включения
+        // не будет скачка скорости поворота
+        mPrevSteerAngleFfb   = steerAngle;
+        mPrevSteerInputFfb   = steerInput;
+        mSteerVelFfbSmoothed = 0.0f;
+        mDriftFfbSmoothed    = 0.0f;
         return;
     }
-    const float grip = (float)((0.0 + car->mCurrentWheelGrip[0] + car->mCurrentWheelGrip[1]) * 0.5);
-    if (!ffbGate) {
-        return;
-    }
+    // Скорость поворота руля водителем берётся с оси руля: она не дрожит от кочек
+    // и не замедляется сглаживанием игры на скорости. Без оси (клавиатура) -
+    // с физического угла
+    const float steerVel = gAxisPtr2058 ? (steerInput - mPrevSteerInputFfb) * invFrameDt : (steerAngle - mPrevSteerAngleFfb) * invFrameDt;
+    mPrevSteerAngleFfb   = steerAngle;
+    mPrevSteerInputFfb   = steerInput;
+    const float velAlpha = 1.0f - std::exp(-1.0f / (invFrameDt * kSteerVelFilterTau));
+    mSteerVelFfbSmoothed += (steerVel - mSteerVelFfbSmoothed) * velAlpha;
+    const float grip    = (float)((0.0 + car->mCurrentWheelGrip[0] + car->mCurrentWheelGrip[1]) * 0.5);
     const float lateral = car->mCurrentForwardSpeed;
 
     if (gFfbToCenter) {
@@ -138,21 +156,20 @@ void Viewer::UpdateSteeringFfb(Vehicle* veh, CarVBase* car, int32 ffbGate, float
     }
 
     if (gFfbResistOnMove) {
-        const double wanted = (10.0f - (double)lateral) * grip * 0.1;
-        float resist        = (float)wanted;
-        if (wanted > grip) {
-            resist = grip;
-        }
-        if (resist > 1.0) {
+        // Демпфирование противодействует повороту руля водителем; на скорости
+        // сильнее, на месте не исчезает полностью
+        const float speedScale = 0.5f + 0.5f * std::min(std::fabs(lateral) / 10.0f, 1.0f);
+        float resist           = -mSteerVelFfbSmoothed * gFfbSettings.steerDamping * speedScale;
+        if (resist > 1.0f) {
             resist = 1.0f;
         }
-        if (resist > 0.05) {
-            gFfbResistOnMove->SetGain(resist);
-            LogFfb("dief_Resist %f ", resist);
-        } else {
-            gFfbResistOnMove->Stop();
-            LogFfb("dief_Resist 0 ");
+        if (resist < -1.0f) {
+            resist = -1.0f;
         }
+        // Эффект играет непрерывно: нулевая сила вместо остановки, чтобы не было
+        // дёрганий Start/Stop около центра
+        gFfbResistOnMove->SetForce(resist);
+        LogFfb("dief_Resist %f ", resist);
     }
 
     // Вибрации геймпада нужен увод без случайных толчков
@@ -217,6 +234,10 @@ void Viewer::UpdateSteeringFfb(Vehicle* veh, CarVBase* car, int32 ffbGate, float
             filtered = 1.0;
         } else if (!(filtered >= -1.0f)) {
             filtered = -1.0;
+        }
+        // Мелкая дрожь подвески в силу не проходит, только реальный перепробег
+        if (std::fabs(filtered) < gFfbSettings.overtravelDeadband) {
+            filtered = 0.0;
         }
         steer = (float)(filtered + steer);
 
@@ -284,9 +305,13 @@ void Viewer::UpdateSteeringFfb(Vehicle* veh, CarVBase* car, int32 ffbGate, float
             if (!(steer >= -1.0)) {
                 steer = -1.0f;
             }
-            if (std::fabs((double)steer) > 0.02) {
-                gFfbDriftage->SetForce(steer);
-                LogFfb("dief_Driftage %f ", steer);
+            // Низкочастотный фильтр гасит одиночные кадры-выбросы перепробега подвески
+            const float tau   = gFfbSettings.driftSmoothing;
+            const float alpha = tau > 0.0f ? 1.0f - std::exp(-1.0f / (invFrameDt * tau)) : 1.0f;
+            mDriftFfbSmoothed += (steer - mDriftFfbSmoothed) * alpha;
+            if (std::fabs((double)mDriftFfbSmoothed) > 0.02) {
+                gFfbDriftage->SetForce(mDriftFfbSmoothed);
+                LogFfb("dief_Driftage %f ", mDriftFfbSmoothed);
             } else {
                 gFfbDriftage->Stop();
                 LogFfb("dief_Driftage 0 ");

@@ -452,6 +452,10 @@ void Viewer::AttachVehicle(Vehicle* veh) {
     mDriftNoiseIntervalBase[3]  = 10.0f;
     mDriftNoiseAmplitude[3]     = 0.15f;
     mFfbActive                  = 0;
+    mPrevSteerAngleFfb          = 0.0f;
+    mPrevSteerInputFfb          = 0.0f;
+    mSteerVelFfbSmoothed        = 0.0f;
+    mDriftFfbSmoothed           = 0.0f;
     joySendFFBCommand(4);
 
     mVehicleFrontWorld = gWorldRight;

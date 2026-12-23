@@ -21,6 +21,11 @@ void FfbEffect::Stop() {
     }
 }
 
+void FfbEffect::Release() {
+    platform::FfbReleaseEffect(mEffect);
+    mEffect = nullptr;
+}
+
 int32 FfbEffect::GetReport(platform::FfbEffectReport* report) {
     return platform::FfbGetReport(mEffect, report);
 }

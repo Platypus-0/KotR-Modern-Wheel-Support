@@ -10,6 +10,12 @@ public:
     // 0x577DE0 - Stop, периодический эффект с огибающей и разовый Start; ошибки
     // SetParameters пишутся в лог.
     void Play(float force, float duration);
+    // Покадровый отсчёт оставшегося времени толчка: устройство может не остановить
+    // эффект по счётчику итераций, поэтому Stop зовёт игра.
+    void Tick(float frameDt);
+
+private:
+    float mRemaining {}; // оставшееся время толчка, с; 0 - не играет
 };
 
 inline FfbBounce* gFfbBounce = nullptr; // 0x696D24

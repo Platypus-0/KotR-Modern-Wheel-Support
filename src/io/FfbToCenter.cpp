@@ -13,7 +13,7 @@ FfbToCenter::FfbToCenter(int32 coefficient) {
         WriteLogLine("\nJOYSTICK: cFFBEF_ToCenter: enumerate (DIEFT_CONDITION) failed\n");
         return;
     }
-    platform::FfbEffectDesc desc         = MakeEffectDesc(platform::FfbEffectType::Spring, 1000000, platform::kFfbNominalMax);
+    platform::FfbEffectDesc desc         = MakeEffectDesc(platform::FfbEffectType::Spring, platform::kFfbInfinite, platform::kFfbNominalMax);
     desc.mCondition.mOffset              = 0;
     desc.mCondition.mPositiveCoefficient = coefficient;
     desc.mCondition.mNegativeCoefficient = coefficient;

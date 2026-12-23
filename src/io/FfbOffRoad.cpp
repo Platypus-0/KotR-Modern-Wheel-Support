@@ -13,7 +13,7 @@ FfbOffRoad::FfbOffRoad() {
         WriteLogLine("\nJOYSTICK: cFFBEF_offRoad: enumerate (DIEFT_PERIODIC) failed\n");
         return;
     }
-    platform::FfbEffectDesc desc = MakeEffectDesc(platform::FfbEffectType::Sine, 1000000, platform::kFfbNominalMax);
+    platform::FfbEffectDesc desc = MakeEffectDesc(platform::FfbEffectType::Sine, platform::kFfbInfinite, platform::kFfbNominalMax);
     desc.mPeriodic.mMagnitude    = 2000;
     desc.mPeriodic.mOffset       = 0;
     desc.mPeriodic.mPhase        = 0;

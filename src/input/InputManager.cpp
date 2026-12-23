@@ -6,6 +6,7 @@
 #include "io/FfbConstant.h"
 #include "io/FfbOffRoad.h"
 #include "io/FfbResistOnMove.h"
+#include "io/FfbSettings.h"
 #include "io/FfbToCenter.h"
 
 #include <cstddef>
@@ -92,11 +93,13 @@ void InputManager::CreateJoystickEffects(int32 acquire) {
     if (!acquire) {
         return;
     }
-    gFfbOffRoad      = new FfbOffRoad();
+    if (gFfbSettings.roadFeel) {
+        gFfbOffRoad     = new FfbOffRoad();
+        gFfbDriftage    = new FfbConstant(10000);
+        gFfbSteerDamage = new FfbConstant(10000);
+    }
     gFfbToCenter     = new FfbToCenter(9000);
     gFfbResistOnMove = new FfbResistOnMove();
-    gFfbDriftage     = new FfbConstant(10000);
-    gFfbSteerDamage  = new FfbConstant(10000);
     gFfbBounce       = new FfbBounce(10000);
 }
 

@@ -13,7 +13,7 @@ FfbConstant::FfbConstant(int32 force) {
         WriteLogLine("\nJOYSTICK: cFFBEF_Constant: enumerate (DIEFT_CONSTANT) failed\n");
         return;
     }
-    platform::FfbEffectDesc desc = MakeEffectDesc(platform::FfbEffectType::ConstantForce, 1000000, static_cast<uint32>(force));
+    platform::FfbEffectDesc desc = MakeEffectDesc(platform::FfbEffectType::ConstantForce, platform::kFfbInfinite, static_cast<uint32>(force));
     desc.mConstantMagnitude      = force;
     mLastValue                   = force;
     const int32 hr               = platform::FfbCreateEffect(desc, &mEffect);

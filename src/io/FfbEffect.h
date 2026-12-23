@@ -20,6 +20,9 @@ public:
 
     int32 IsStarted() const { return mStarted; }
     platform::FfbEffectId GetEffect() const { return mEffect; }
+    // Освободить эффект устройства перед delete; обёртки с несколькими эффектами
+    // переопределяют и освобождают все.
+    virtual void Release();
 
 protected:
     // Устройство выбрано и с FFB

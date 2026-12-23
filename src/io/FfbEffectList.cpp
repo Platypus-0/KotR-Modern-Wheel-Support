@@ -28,7 +28,7 @@ void FfbEffectList::PushBack(FfbEffect* effect) {
 void FfbEffectList::DeleteAll() {
     for (FfbEffectNode* node = mHead; node;) {
         FfbEffectNode* const next = node->mNext;
-        platform::FfbReleaseEffect(node->mEffect->GetEffect());
+        node->mEffect->Release();
         delete node->mEffect;
         node = next;
     }

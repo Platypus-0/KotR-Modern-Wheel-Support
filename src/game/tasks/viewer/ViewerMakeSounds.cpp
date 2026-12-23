@@ -15,6 +15,7 @@
 #include "game/vehicle/tech/TechData.h"
 #include "input/InputDevices.h"
 #include "input/InputManager.h"
+#include "io/FfbBounce.h"
 #include "io/GamepadRumble.h"
 #include "math/EngineAxes.h"
 
@@ -53,6 +54,9 @@ void Viewer::MakeSounds() {
     UpdateHorn(car, vehPos);
     const int32 anyImpact = DebounceImpactRing(veh);
     const int32 bounced   = UpdateBounceFfb(veh, ffbGate, anyImpact);
+    if (gFfbBounce) {
+        gFfbBounce->Tick(frameDt);
+    }
     DumpFfbState(bounced);
     gGamepadRumble.Update(gInputDevicesReady && mFfbActive && ffbGate);
     UpdateSqueak(veh);
