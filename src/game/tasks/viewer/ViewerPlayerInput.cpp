@@ -22,6 +22,7 @@
 #include "game/vehicle/carv/Car_V.h"
 #include "game/vehicle/copter/VehicleCopterData.h"
 #include "graphics/GfxSurface.h"
+#include "input/ControlsSettings.h"
 #include "input/InputManager.h"
 #include "math/EngineAxes.h"
 
@@ -404,6 +405,23 @@ void Viewer::ReadShiftCommand(CarVBase* car) {
         } else {
             command = CarVCabState::kShiftNone;
         }
+        return;
+    }
+
+    // H-образная КПП: передача включается напрямую своей кнопкой, отпущенная
+    // ручка (ни одна кнопка не нажата) - нейтраль
+    if (gControlsSettings.hPattern) {
+        if (GetActionKeyState(kActionGearReverse)) {
+            command = CarVCabState::kShiftReverse;
+            return;
+        }
+        for (int32 gear = 0; gear < mAttachedVehicle->mCarData->mTechGearsCount - 1; ++gear) {
+            if (GetActionKeyState(gear + kActionGear1)) {
+                command = static_cast<int16>(gear + CarVCabState::kShiftFirst);
+                return;
+            }
+        }
+        command = CarVCabState::kShiftNeutral;
         return;
     }
 

@@ -19,6 +19,7 @@ void DrawEffectsSection();
 void DrawCameraSection();
 void DrawUserSettingsSection();
 void DrawPlayerVehicleSection();
+void DrawGearboxSection();
 // Действие раздела "Машина", запрошенное кнопкой: выполняется вне обхода задач и вне рисования кадра
 void RunPlayerVehicleRequest();
 // Подписи плиток просмотра G-буфера, нарисованного в этом кадре

@@ -108,6 +108,9 @@ public:
     // (SpriteId = 1000 + слот привязки), а текст спрайта - подпись действия.
     SpriteContainer* GetControlsContainer() const { return m_pSpriteControlsContainer; }
     int GetBinding(int index) const { return mBindings[index]; }
+    // Назначить действию код кнопки/оси (альтернативная привязка) и записать в
+    // профиль текущего устройства; применяется к рантайм-таблицам сразу
+    void AssignBindingAlt(int action, int code);
     void CloseHudPanels() {
         mHudRatingPanelOpen   = 0;
         mHudStatusPanelOpen   = 0;

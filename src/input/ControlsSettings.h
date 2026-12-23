@@ -25,6 +25,9 @@ struct ControlsSettings : config::Section<ControlsSettings, config::Scope::User>
     // Выбор по USB VID/PID - привязки не теряются при переподключении в другой порт
     CONFIG_FIELD(int32, secondaryVendor, 0, {.min = 0, .max = 65535, .label = "Второе устройство: VID", .tooltip = "USB VID второго устройства (КПП); 0 - не выбрано"})
     CONFIG_FIELD(int32, secondaryProduct, 0, {.min = 0, .max = 65535, .label = "Второе устройство: PID", .tooltip = "USB PID второго устройства (КПП); 0 - не выбрано"})
+    // H-образная КПП: передачи включаются напрямую кнопками шифтера, отпущенная
+    // ручка - нейтраль. Работает на механической КПП (autgb=off)
+    CONFIG_FIELD(bool, hPattern, false, {.label = "H-образная КПП", .tooltip = "Прямое включение передач кнопками шифтера; нейтраль при отпущенной ручке. Нужна механическая КПП"})
 };
 
 extern ControlsSettings& gControlsSettings;

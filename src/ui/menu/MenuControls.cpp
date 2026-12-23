@@ -351,6 +351,14 @@ void MenuControls::WriteControlsToProfile_() {
 
 MenuControls* gMenuControls = nullptr; // 0x6CEC8C
 
+void MenuControls::AssignBindingAlt(int action, int code) {
+    if (action < 0 || action >= kActionCount) {
+        return;
+    }
+    mBindingsAlt[action] = code;
+    WriteControlsToProfile_();
+}
+
 // Глифы стрелок в шрифте меню (0x80..0x83) для kKeyLeft..kKeyDown
 static const char** const gArrowKeyGlyphs = gKeyNames + platform::kKeyLeft;
 enum {
